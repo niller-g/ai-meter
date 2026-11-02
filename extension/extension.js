@@ -37,7 +37,8 @@ export default class AiMeterExtension extends Extension {
         const box = new St.BoxLayout({style_class: 'ai-meter-readings'});
         this._indicator.add_child(box);
         for (const [index, reading] of READINGS.entries()) {
-            if (index > 0) {
+            const startsProvider = index === 0 || reading.provider !== READINGS[index - 1].provider;
+            if (startsProvider && index > 0) {
                 box.add_child(new St.Label({
                     text: '|',
                     style_class: 'ai-meter-separator',
@@ -45,14 +46,15 @@ export default class AiMeterExtension extends Extension {
                 }));
             }
             const group = new St.BoxLayout({style_class: 'ai-meter-reading'});
-            const icon = new St.Icon({
-                gicon: new Gio.FileIcon({file: Gio.File.new_for_path(`${this.path}/icons/${reading.icon}-symbolic.svg`)}),
-                style_class: 'system-status-icon',
-                icon_size: 16,
-                y_align: Clutter.ActorAlign.CENTER,
-            });
+            if (startsProvider) {
+                group.add_child(new St.Icon({
+                    gicon: new Gio.FileIcon({file: Gio.File.new_for_path(`${this.path}/icons/${reading.icon}-symbolic.svg`)}),
+                    style_class: 'system-status-icon',
+                    icon_size: 16,
+                    y_align: Clutter.ActorAlign.CENTER,
+                }));
+            }
             const label = new St.Label({text: '— · —', y_align: Clutter.ActorAlign.CENTER});
-            group.add_child(icon);
             group.add_child(label);
             box.add_child(group);
             this._labels.push({group, label});

@@ -76,8 +76,13 @@ async function runAssertions() {
     extension._labels.forEach(({group, label}, index) => {
         assert(label.text.startsWith(expected[index]), `reading ${index} percentage and order`);
         assert(!/claude|openai|weekly/i.test(label.text), `reading ${index} contains no provider/period label`);
-        assert(group.get_children()[0] instanceof St.Icon, `reading ${index} has its logo`);
-        assert(group.get_children()[0].gicon.get_file().query_exists(null), `reading ${index} SVG exists`);
+        if (index === 1) {
+            assert(group.get_children().length === 1 && group.get_children()[0] === label,
+                'Claude weekly reading shares the first Claude logo');
+        } else {
+            assert(group.get_children()[0] instanceof St.Icon, `reading ${index} has its logo`);
+            assert(group.get_children()[0].gicon.get_file().query_exists(null), `reading ${index} SVG exists`);
+        }
         assert(group.accessible_name.includes('allowance'), `reading ${index} has accessibility description`);
         assert(group.accessible_name.includes('percent used'), `reading ${index} describes used percentage`);
     });
