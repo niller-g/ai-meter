@@ -15,6 +15,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check release version
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python3 - <<'PY'
+          import os
+          import tomllib
+
+          with open('Cargo.toml', 'rb') as manifest:
+              version = tomllib.load(manifest)['package']['version']
+          expected = f'v{version}'
+          actual = os.environ['GITHUB_REF_NAME']
+          if actual != expected:
+              raise SystemExit(f'Release tag {actual} must match Cargo.toml version {expected}')
+          PY
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -36,3 +51,44 @@ jobs:
             cat target/gnome-smoke.*/session.log
             exit 1
           }
+
+      - name: Save release package
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-meter-linux-x86_64
+          path: target/package/ai-meter@local.shell-extension.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ai-meter-linux-x86_64
+          path: target/package
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            target/package/ai-meter@local.shell-extension.zip \
+            --verify-tag \
+            --title "AI Meter $GITHUB_REF_NAME" \
+            --notes-file .github/RELEASE_NOTES.md \
+            --generate-notes \
+            "${flags[@]}"
