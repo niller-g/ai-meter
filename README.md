@@ -1,6 +1,6 @@
 # AI Meter
 
-Ubuntu 26.04 / GNOME Shell 50 top-bar extension. Shows percentage remaining and time until reset, in this order:
+Ubuntu 26.04 / GNOME Shell 50 top-bar extension. Shows percentage used and time until reset, in this order:
 
 1. Claude five-hour allowance
 2. Claude weekly allowance

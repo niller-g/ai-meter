@@ -72,13 +72,14 @@ async function runAssertions() {
     assert(Main.panel.statusArea[UUID] === extension._indicator, 'indicator registered in panel');
     const leftChildren = Main.panel._leftBox.get_children();
     assert(leftChildren.indexOf(extension._indicator.container) === 1, 'indicator is after Activities');
-    const expected = ['82%', '64%', '71%'];
+    const expected = ['18%', '36%', '29%'];
     extension._labels.forEach(({group, label}, index) => {
         assert(label.text.startsWith(expected[index]), `reading ${index} percentage and order`);
         assert(!/claude|openai|weekly/i.test(label.text), `reading ${index} contains no provider/period label`);
         assert(group.get_children()[0] instanceof St.Icon, `reading ${index} has its logo`);
         assert(group.get_children()[0].gicon.get_file().query_exists(null), `reading ${index} SVG exists`);
         assert(group.accessible_name.includes('allowance'), `reading ${index} has accessibility description`);
+        assert(group.accessible_name.includes('percent used'), `reading ${index} describes used percentage`);
     });
     Main.overview.hide();
     await Scripting.sleep(300);
@@ -86,7 +87,7 @@ async function runAssertions() {
 
     setState('network');
     await refresh(extension);
-    assert(extension._labels[0].label.text.startsWith('82%*'), 'failed Claude retains stale previous value');
+    assert(extension._labels[0].label.text.startsWith('18%*'), 'failed Claude retains stale previous value');
     assert(!extension._labels[2].label.text.includes('*'), 'OpenAI stays fresh when Claude fails');
     assert(extension._statusItems.claude.label.text.includes('Fixture connection unavailable'), 'failure detail visible');
 

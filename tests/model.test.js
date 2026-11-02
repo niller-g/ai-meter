@@ -15,14 +15,16 @@ test('countdowns handle missing, expired, minute, hour, and day boundaries', () 
     assert.equal(formatCountdown(null, NOW), '—');
 });
 
-test('readings show remaining quota, no provider name or total window duration', () => {
+test('readings show used quota, no provider name or total window duration', () => {
     const state = new ProviderState('claude');
     state.applySnapshot(snapshot('claude', {
         five_hour: {remaining_percent: 82, resets_at: NOW + 8100},
         weekly: {remaining_percent: 64, resets_at: NOW + 273600},
     }), NOW);
-    assert.equal(state.reading('five_hour', NOW).text, '82% · 2h15m');
-    assert.equal(state.reading('weekly', NOW).text, '64% · 3d4h');
+    assert.equal(state.reading('five_hour', NOW).text, '18% · 2h15m');
+    assert.equal(state.reading('weekly', NOW).text, '36% · 3d4h');
+    assert.equal(state.reading('five_hour', NOW).used, 18);
+    assert.equal(state.reading('weekly', NOW).used, 36);
     assert.equal(state.nextPollAt, NOW + 600);
     assert.equal(state.isPollDue(NOW + 599), false);
     assert.equal(state.isPollDue(NOW + 600), true);
@@ -32,7 +34,7 @@ test('failures retain last known data and mark it stale', () => {
     const state = new ProviderState('codex');
     state.applySnapshot(snapshot('codex', {weekly: {remaining_percent: 71, resets_at: NOW + 3600}}), NOW);
     state.applySnapshot(snapshot('codex', {}, {code: 'auth_required', message: 'Sign in required.', retry_after: null}), NOW + 60);
-    assert.equal(state.reading('weekly', NOW + 60).text, '71%* · 59m');
+    assert.equal(state.reading('weekly', NOW + 60).text, '29%* · 59m');
     assert.equal(state.fetchedAt, NOW);
     assert.equal(state.error.code, 'auth_required');
     assert.equal(state.nextPollAt, NOW + 660);
@@ -73,14 +75,17 @@ test('long Retry-After waits in bounded chunks without shortening its deadline',
     assert.equal(timerDelay(-10), 1);
 });
 
-test('reset schedules a poll and expires the reading without assuming 100%', () => {
+test('reset schedules a poll and expires the reading without assuming zero usage', () => {
     const state = new ProviderState('claude');
     state.applySnapshot(snapshot('claude', {five_hour: {remaining_percent: 0, resets_at: NOW + 10}}), NOW);
     assert.equal(state.nextPollAt, NOW + 10);
-    assert.equal(state.reading('five_hour', NOW + 10).text, '0%* · 0m');
+    assert.equal(state.reading('five_hour', NOW + 10).text, '100%* · 0m');
     state.applySnapshot({...snapshot('claude', {five_hour: {remaining_percent: 96, resets_at: NOW + 18010}}), fetched_at: NOW + 11}, NOW + 11);
-    assert.equal(state.reading('five_hour', NOW + 11).text, '96% · 4h59m');
+    assert.equal(state.reading('five_hour', NOW + 11).text, '4% · 4h59m');
     assert.equal(state.reading('five_hour', NOW + 11).stale, false);
+    state.applySnapshot(snapshot('claude', {five_hour: {remaining_percent: 100, resets_at: NOW + 18010}}), NOW + 12);
+    assert.equal(state.reading('five_hour', NOW + 12).used, 0);
+    assert.equal(state.reading('five_hour', NOW + 12).text, '0% · 4h59m');
 });
 
 test('unavailable windows clear previous values on a successful response', () => {
@@ -88,6 +93,7 @@ test('unavailable windows clear previous values on a successful response', () =>
     state.applySnapshot(snapshot('codex', {weekly: {remaining_percent: 71, resets_at: null}}), NOW);
     state.applySnapshot(snapshot('codex', {weekly: null}), NOW + 10);
     assert.equal(state.reading('weekly', NOW + 10).text, '— · —');
+    assert.equal(state.reading('weekly', NOW + 10).used, null);
 });
 
 test('malformed snapshots cannot overwrite previously good data', () => {
@@ -97,7 +103,7 @@ test('malformed snapshots cannot overwrite previously good data', () => {
         snapshot('codex', {weekly: {remaining_percent: 10, resets_at: 'tomorrow'}}),
         snapshot('codex', {}, {code: 'network', message: 'Error', retry_after: -1})])
         assert.throws(() => state.applySnapshot(invalid, NOW));
-    assert.equal(state.reading('weekly', NOW).text, '71% · —');
+    assert.equal(state.reading('weekly', NOW).text, '29% · —');
 });
 
 test('readings become stale when refreshes stop', () => {

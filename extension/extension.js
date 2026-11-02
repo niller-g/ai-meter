@@ -210,9 +210,9 @@ export default class AiMeterExtension extends Extension {
                 group.add_style_class_name('ai-meter-stale');
             else
                 group.remove_style_class_name('ai-meter-stale');
-            const description = reading.remaining === null
+            const description = reading.used === null
                 ? `${definition.name}: unavailable`
-                : `${definition.name}: ${reading.remaining} percent remaining, reset in ${reading.countdown}${reading.stale ? ', last known reading' : ''}`;
+                : `${definition.name}: ${reading.used} percent used, reset in ${reading.countdown}${reading.stale ? ', last known reading' : ''}`;
             group.accessible_name = description;
             accessible.push(description);
         });
