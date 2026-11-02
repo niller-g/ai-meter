@@ -49,4 +49,6 @@ Read usage JSON: `cargo run -- snapshot <claude|codex>`.
 
 Build the extension archive: `./scripts/package.sh`. Output: `target/package/ai-meter@local.shell-extension.zip`.
 
-[Third-party attribution](THIRD_PARTY.md)
+## License
+
+[MIT](LICENSE). See [third-party attribution](THIRD_PARTY.md) for bundled assets.
