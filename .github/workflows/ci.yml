@@ -89,6 +89,5 @@ jobs:
             target/package/ai-meter@local.shell-extension.zip \
             --verify-tag \
             --title "AI Meter $GITHUB_REF_NAME" \
-            --notes-file .github/RELEASE_NOTES.md \
-            --generate-notes \
+            --notes "" \
             "${flags[@]}"
