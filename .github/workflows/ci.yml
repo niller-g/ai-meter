@@ -1,0 +1,37 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --all-targets
+      - run: npm test
+      - run: ./scripts/package.sh
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gnome-shell dbus-daemon python3 zip libgl1-mesa-dri fonts-dejavu-core
+      - run: |
+          ./scripts/test-gnome.sh || {
+            cat target/gnome-smoke.*/session.log
+            exit 1
+          }
