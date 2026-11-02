@@ -1,0 +1,19 @@
+.ai-meter-readings {
+    spacing: 10px;
+}
+
+.ai-meter-reading {
+    spacing: 5px;
+}
+
+.ai-meter-reading StLabel {
+    font-feature-settings: "tnum";
+}
+
+.ai-meter-separator {
+    opacity: 0.35;
+}
+
+.ai-meter-stale {
+    opacity: 0.65;
+}

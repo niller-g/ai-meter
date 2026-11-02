@@ -5,6 +5,11 @@ edition = "2024"
 publish = false
 
 [dependencies]
+httpdate = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["parsing"] }
+ureq = { version = "3", features = ["json"] }
 
 [lints.rust]
 elided_lifetimes_in_paths = "warn"

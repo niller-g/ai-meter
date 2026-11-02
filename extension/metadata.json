@@ -1,0 +1,7 @@
+{
+  "uuid": "ai-meter@local",
+  "name": "AI Meter",
+  "description": "Claude and OpenAI allowance remaining and reset countdowns in the top bar.",
+  "shell-version": ["50"],
+  "version": 1
+}
