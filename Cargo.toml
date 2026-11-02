@@ -2,5 +2,32 @@
 name = "ai-meter"
 version = "0.1.0"
 edition = "2024"
+publish = false
 
 [dependencies]
+
+[lints.rust]
+elided_lifetimes_in_paths = "warn"
+explicit_outlives_requirements = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_extern_crates = "warn"
+unused_lifetimes = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+unit_bindings = "warn"
+trivial_numeric_casts = "warn"
+trivial_casts = "warn"
+redundant_imports = "warn"
+non_ascii_idents = "warn"
+impl_trait_redundant_captures = "warn"
+ambiguous_negative_literals = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+rc_buffer = "warn"
+
+result_unit_err = "allow" # () makes a fine error in most cases
+len_without_is_empty = "allow" # We don't expose public APIs that matter like this
