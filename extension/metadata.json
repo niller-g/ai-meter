@@ -3,5 +3,5 @@
   "name": "AI Meter",
   "description": "Claude and OpenAI allowance used and reset countdowns in the top bar.",
   "shell-version": ["50"],
-  "version": 1
+  "version": 2
 }
