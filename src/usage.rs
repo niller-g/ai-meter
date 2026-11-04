@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs::File;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
@@ -11,6 +11,8 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
 const MAX_BODY: u64 = 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
+
+mod claude_auth;
 
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -105,9 +107,22 @@ fn now_seconds() -> u64 {
 }
 
 pub(crate) fn snapshot(provider: Provider) -> Snapshot {
-    let result = read_credentials(provider).and_then(|credentials| {
-        fetch(provider, &credentials, provider.endpoint(), &agent(REQUEST_TIMEOUT))
-    });
+    let result =
+        provider.credential_path().ok_or_else(missing_credentials).and_then(
+            |path| match provider {
+                Provider::Claude => claude_auth::collect(
+                    &path,
+                    provider.endpoint(),
+                    claude_auth::TOKEN_ENDPOINT,
+                    REQUEST_TIMEOUT,
+                ),
+                Provider::Codex => {
+                    let value = read_credential_file(provider, &path)?;
+                    let credentials = parse_credentials(provider, &value, now_seconds())?;
+                    fetch(provider, &credentials, provider.endpoint(), &agent(REQUEST_TIMEOUT))
+                }
+            },
+        );
     let (windows, error) = match result {
         Ok(windows) => (windows, None),
         Err(error) => (Windows::new(), Some(error)),
@@ -115,22 +130,21 @@ pub(crate) fn snapshot(provider: Provider) -> Snapshot {
     Snapshot { provider, fetched_at: now_seconds(), windows, error }
 }
 
-fn read_credentials(provider: Provider) -> Result<Credentials, UsageError> {
-    let missing = || {
-        UsageError::new(
-            "missing_credentials",
-            "No saved CLI login found. Sign in through the provider CLI.",
-        )
-    };
-    let path = provider.credential_path().ok_or_else(missing)?;
-    let file = File::open(path).map_err(|_| missing())?;
+fn missing_credentials() -> UsageError {
+    UsageError::new(
+        "missing_credentials",
+        "No saved CLI login found. Sign in through the provider CLI.",
+    )
+}
+
+fn read_credential_file(provider: Provider, path: &Path) -> Result<Value, UsageError> {
+    let file = File::open(path).map_err(|_| missing_credentials())?;
     let mut bytes = Vec::new();
-    file.take(MAX_BODY + 1).read_to_end(&mut bytes).map_err(|_| missing())?;
+    file.take(MAX_BODY + 1).read_to_end(&mut bytes).map_err(|_| missing_credentials())?;
     if bytes.len() as u64 > MAX_BODY {
         return Err(UsageError::auth(provider));
     }
-    let value = serde_json::from_slice(&bytes).map_err(|_| UsageError::auth(provider))?;
-    parse_credentials(provider, &value, now_seconds())
+    serde_json::from_slice(&bytes).map_err(|_| UsageError::auth(provider))
 }
 
 fn parse_credentials(

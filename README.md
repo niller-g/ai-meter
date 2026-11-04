@@ -50,7 +50,7 @@ gnome-extensions uninstall ai-meter@local
 | Claude | `~/.claude/.credentials.json` | `CLAUDE_CONFIG_DIR` |
 | Codex | `~/.codex/auth.json` | `CODEX_HOME` |
 
-Overrides must be available to the GNOME session. Renew expired logins through the provider CLI. The usage endpoints are undocumented and may change.
+Overrides must be available to the GNOME session. Claude logins renew automatically; renew Codex logins through its CLI. The endpoints are undocumented and may change.
 
 ## Development
 
