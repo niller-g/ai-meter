@@ -199,6 +199,19 @@ fn iso_reset(value: &Value) -> Option<i64> {
     OffsetDateTime::parse(value.as_str()?, &Rfc3339).ok().map(|time| time.unix_timestamp())
 }
 
+// The Fable weekly allowance is a model-scoped limit for every surface.
+fn is_fable(limit: &Value) -> bool {
+    match limit["scope_key"].as_str() {
+        Some(key) => key == "fable",
+        None => {
+            limit["scope"]["surface"].is_null()
+                && limit["scope"]["model"]["display_name"]
+                    .as_str()
+                    .is_some_and(|name| name.eq_ignore_ascii_case("fable"))
+        }
+    }
+}
+
 fn parse_windows(value: &Value) -> Result<Windows, UsageError> {
     let object = value.as_object().ok_or_else(UsageError::invalid_response)?;
     let mut windows = Windows::new();
@@ -214,12 +227,10 @@ fn parse_windows(value: &Value) -> Result<Windows, UsageError> {
     }
     if let Some(limits) = value.get("limits").filter(|v| !v.is_null()) {
         for limit in limits.as_array().ok_or_else(UsageError::invalid_response)? {
-            if !limit["scope"].is_null() {
-                continue;
-            }
-            let key = match limit["kind"].as_str() {
-                Some("session") => "five_hour",
-                Some("weekly_all") => "weekly",
+            let key = match (limit["kind"].as_str(), limit["scope"].is_null()) {
+                (Some("session"), true) => "five_hour",
+                (Some("weekly_all"), true) => "weekly",
+                (Some("weekly_scoped"), false) if is_fable(limit) => "weekly_fable",
                 _ => continue,
             };
             if windows.contains_key(key) {

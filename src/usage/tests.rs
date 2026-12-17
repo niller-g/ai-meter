@@ -25,6 +25,39 @@ fn claude_legacy_and_new_limits_keep_the_correct_allowances() {
     .unwrap();
     assert_eq!(windows["five_hour"].remaining_percent, 100);
     assert_eq!(windows["weekly"].remaining_percent, 64);
+    assert!(!windows.contains_key("weekly_fable"));
+}
+
+#[test]
+fn fable_weekly_comes_from_its_model_scoped_limit_only() {
+    let fable = |extra: Value| {
+        let mut limit = json!({
+            "kind": "weekly_scoped", "percent": 66, "resets_at": "2030-01-01T00:00:00Z",
+            "scope": {"model": {"id": null, "display_name": "Fable"}, "surface": null}
+        });
+        limit.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        limit
+    };
+    let windows = parse_windows(&json!({
+        "seven_day": {"utilization": 56, "resets_at": "2030-01-01T00:00:00Z"},
+        "limits": [
+            {"kind":"weekly_scoped", "percent":90, "scope":{"model":{"display_name":"Other"}}, "scope_key":"other"},
+            fable(json!({"scope_key": "fable"})),
+        ]
+    }))
+    .unwrap();
+    assert_eq!(windows["weekly"].remaining_percent, 44);
+    assert_eq!(
+        windows["weekly_fable"],
+        Window { remaining_percent: 34, resets_at: Some(1_893_456_000) }
+    );
+    // Without a scope key, only an all-surface Fable model limit counts.
+    let windows = parse_windows(&json!({"limits": [fable(json!({}))]})).unwrap();
+    assert_eq!(windows["weekly_fable"].remaining_percent, 34);
+    let surface = json!({"scope": {"model": {"display_name": "Fable"}, "surface": "chat"}});
+    for limit in [fable(json!({"scope_key": "fable_chat"})), fable(surface)] {
+        assert!(parse_windows(&json!({"limits": [limit]})).unwrap().is_empty());
+    }
 }
 
 #[test]

@@ -64,20 +64,20 @@ export function run() {
 }
 
 async function runAssertions() {
-    await until(() => Main.extensionManager.lookup(UUID)?.stateObj?._labels?.length === 2,
-        'extension enabled with two readings');
+    await until(() => Main.extensionManager.lookup(UUID)?.stateObj?._labels?.length === 3,
+        'extension enabled with three readings');
     const extension = Main.extensionManager.lookup(UUID).stateObj;
     await until(() => extension._states.claude.fetchedAt !== null, 'fixture provider loads');
     assert(Main.panel.statusArea[UUID] === extension._indicator, 'indicator registered in panel');
     const leftChildren = Main.panel._leftBox.get_children();
     assert(leftChildren.indexOf(extension._indicator.container) === 1, 'indicator is after Activities');
-    const expected = ['18%', '36%'];
+    const expected = ['18%', '36%', '29%'];
     extension._labels.forEach(({group, label}, index) => {
         assert(label.text.startsWith(expected[index]), `reading ${index} percentage and order`);
-        assert(!/claude|weekly/i.test(label.text), `reading ${index} contains no provider/period label`);
-        if (index === 1) {
+        assert(!/claude|fable|weekly/i.test(label.text), `reading ${index} contains no provider/period label`);
+        if (index > 0) {
             assert(group.get_children().length === 1 && group.get_children()[0] === label,
-                'Claude weekly reading shares the first Claude logo');
+                `reading ${index} shares the first Claude logo`);
         } else {
             assert(group.get_children()[0] instanceof St.Icon, `reading ${index} has its logo`);
             assert(group.get_children()[0].gicon.get_file().query_exists(null), `reading ${index} SVG exists`);
@@ -131,7 +131,7 @@ async function runAssertions() {
     Main.extensionManager.enableExtension(UUID);
     await until(() => extension._states.claude?.fetchedAt !== null && extension._states.claude?.fetchedAt !== undefined,
         'extension re-enabled and reads fresh data');
-    assert(extension._labels.length === 2, 're-enable restores exactly two readings');
+    assert(extension._labels.length === 3, 're-enable restores exactly three readings');
     extension._indicator.menu.open();
     await Scripting.sleep(300);
     await screenshot('menu');

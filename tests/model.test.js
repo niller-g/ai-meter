@@ -20,9 +20,11 @@ test('readings show used quota, no provider name or total window duration', () =
     state.applySnapshot(snapshot('claude', {
         five_hour: {remaining_percent: 82, resets_at: NOW + 8100},
         weekly: {remaining_percent: 64, resets_at: NOW + 273600},
+        weekly_fable: {remaining_percent: 71, resets_at: NOW + 273600},
     }), NOW);
     assert.equal(state.reading('five_hour', NOW).text, '18% · 2h15m');
     assert.equal(state.reading('weekly', NOW).text, '36% · 3d4h');
+    assert.equal(state.reading('weekly_fable', NOW).text, '29% · 3d4h');
     assert.equal(state.reading('five_hour', NOW).used, 18);
     assert.equal(state.reading('weekly', NOW).used, 36);
     assert.equal(state.nextPollAt, NOW + 600);

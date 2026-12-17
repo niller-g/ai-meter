@@ -27,6 +27,7 @@ else:
     windows = {
         "five_hour": {"remaining_percent": 82, "resets_at": now + 8100},
         "weekly": {"remaining_percent": 64, "resets_at": now + 273600},
+        "weekly_fable": {"remaining_percent": 71, "resets_at": now + 273600},
     }
 
 print(json.dumps({"provider": provider, "fetched_at": now, "windows": windows, "error": error}))

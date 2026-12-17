@@ -4,6 +4,7 @@ Ubuntu 26.04 / GNOME Shell 50 top-bar extension. Shows percentage used and time 
 
 1. Claude five-hour allowance
 2. Claude weekly allowance
+3. Claude Fable weekly allowance
 
 Usage refreshes every 10 minutes and at resets. Countdowns update every 30 seconds. Click for manual refresh and connection details. `*` marks stale data; `—` means unavailable.
 

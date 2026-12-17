@@ -10,7 +10,7 @@ export function timerDelay(seconds) {
 }
 
 const WINDOWS = {
-    claude: ['five_hour', 'weekly'],
+    claude: ['five_hour', 'weekly', 'weekly_fable'],
 };
 
 export function formatCountdown(resetsAt, now) {

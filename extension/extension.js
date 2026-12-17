@@ -15,6 +15,7 @@ const PROVIDER_NAMES = {claude: 'Claude'};
 const READINGS = [
     {provider: 'claude', window: 'five_hour', icon: 'claude', name: 'Claude five-hour allowance'},
     {provider: 'claude', window: 'weekly', icon: 'claude', name: 'Claude weekly allowance'},
+    {provider: 'claude', window: 'weekly_fable', icon: 'claude', name: 'Claude Fable weekly allowance'},
 ];
 
 function nowSeconds() {
