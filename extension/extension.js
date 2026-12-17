@@ -13,10 +13,11 @@ import {ProviderState, timerDelay} from './model.js';
 const PROVIDERS = ['claude'];
 const PROVIDER_NAMES = {claude: 'Claude'};
 const READINGS = [
-    {provider: 'claude', window: 'five_hour', icon: 'claude', name: 'Claude five-hour allowance'},
-    {provider: 'claude', window: 'weekly', icon: 'claude', name: 'Claude weekly allowance'},
-    {provider: 'claude', window: 'weekly_fable', icon: 'claude', name: 'Claude Fable weekly allowance'},
+    {provider: 'claude', window: 'five_hour', label: '5h', name: 'Claude five-hour allowance'},
+    {provider: 'claude', window: 'weekly', label: 'weekly', name: 'Claude weekly allowance'},
+    {provider: 'claude', window: 'weekly_fable', label: 'fable', name: 'Claude Fable weekly allowance'},
 ];
+const SEPARATOR = '|';
 
 function nowSeconds() {
     return Math.floor(Date.now() / 1000);
@@ -36,30 +37,30 @@ export default class AiMeterExtension extends Extension {
 
         const box = new St.BoxLayout({style_class: 'ai-meter-readings'});
         this._indicator.add_child(box);
-        for (const [index, reading] of READINGS.entries()) {
-            const startsProvider = index === 0 || reading.provider !== READINGS[index - 1].provider;
-            if (startsProvider && index > 0) {
+        for (const index of READINGS.keys()) {
+            if (index > 0) {
                 box.add_child(new St.Label({
-                    text: '|',
+                    text: SEPARATOR,
                     style_class: 'ai-meter-separator',
                     y_align: Clutter.ActorAlign.CENTER,
                 }));
             }
-            const group = new St.BoxLayout({style_class: 'ai-meter-reading'});
-            if (startsProvider) {
-                group.add_child(new St.Icon({
-                    gicon: new Gio.FileIcon({file: Gio.File.new_for_path(`${this.path}/icons/${reading.icon}-symbolic.svg`)}),
-                    style_class: 'system-status-icon',
-                    icon_size: 16,
-                    y_align: Clutter.ActorAlign.CENTER,
-                }));
-            }
-            const label = new St.Label({text: '— · —', y_align: Clutter.ActorAlign.CENTER});
-            group.add_child(label);
-            box.add_child(group);
-            this._labels.push({group, label});
+            const label = new St.Label({
+                text: '— (—)',
+                style_class: 'ai-meter-reading',
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            box.add_child(label);
+            this._labels.push(label);
         }
 
+        // Names each panel group, in panel order.
+        this._legendItem = new PopupMenu.PopupMenuItem(READINGS.map(reading => reading.label).join(` ${SEPARATOR} `), {
+            reactive: false,
+            can_focus: false,
+        });
+        this._indicator.menu.addMenuItem(this._legendItem);
+        this._indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._refreshItem = this._indicator.menu.addAction('Refresh', () => {
             for (const provider of PROVIDERS)
                 this._refresh(provider);
@@ -107,6 +108,7 @@ export default class AiMeterExtension extends Extension {
         this._indicator = null;
         this._labels = [];
         this._statusItems = {};
+        this._legendItem = null;
         this._refreshItem = null;
         this._states = {};
     }
@@ -206,16 +208,16 @@ export default class AiMeterExtension extends Extension {
         const accessible = [];
         READINGS.forEach((definition, index) => {
             const reading = this._states[definition.provider].reading(definition.window, now);
-            const {group, label} = this._labels[index];
+            const label = this._labels[index];
             label.text = reading.text;
             if (reading.stale)
-                group.add_style_class_name('ai-meter-stale');
+                label.add_style_class_name('ai-meter-stale');
             else
-                group.remove_style_class_name('ai-meter-stale');
+                label.remove_style_class_name('ai-meter-stale');
             const description = reading.used === null
                 ? `${definition.name}: unavailable`
                 : `${definition.name}: ${reading.used} percent used, reset in ${reading.countdown}${reading.stale ? ', last known reading' : ''}`;
-            group.accessible_name = description;
+            label.accessible_name = description;
             accessible.push(description);
         });
         this._indicator.accessible_name = accessible.join('; ');

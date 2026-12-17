@@ -1,7 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
-import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Scripting from 'resource:///org/gnome/shell/ui/scripting.js';
@@ -71,19 +70,17 @@ async function runAssertions() {
     assert(Main.panel.statusArea[UUID] === extension._indicator, 'indicator registered in panel');
     const leftChildren = Main.panel._leftBox.get_children();
     assert(leftChildren.indexOf(extension._indicator.container) === 1, 'indicator is after Activities');
+    assert(extension._labels[0].get_previous_sibling() === null, 'no logo before the first reading');
+    const separators = extension._labels.slice(1).map(label => label.get_previous_sibling()?.text);
+    assert(separators.every(text => text === '|'), 'bar between each reading');
+    assert(extension._legendItem.label.text === '5h | weekly | fable', 'menu names each reading');
     const expected = ['18%', '36%', '29%'];
-    extension._labels.forEach(({group, label}, index) => {
+    extension._labels.forEach((label, index) => {
         assert(label.text.startsWith(expected[index]), `reading ${index} percentage and order`);
+        assert(/^\d+% \(\d+[dh]\d+[hm]\)$/.test(label.text), `reading ${index} shows countdown in parentheses`);
         assert(!/claude|fable|weekly/i.test(label.text), `reading ${index} contains no provider/period label`);
-        if (index > 0) {
-            assert(group.get_children().length === 1 && group.get_children()[0] === label,
-                `reading ${index} shares the first Claude logo`);
-        } else {
-            assert(group.get_children()[0] instanceof St.Icon, `reading ${index} has its logo`);
-            assert(group.get_children()[0].gicon.get_file().query_exists(null), `reading ${index} SVG exists`);
-        }
-        assert(group.accessible_name.includes('allowance'), `reading ${index} has accessibility description`);
-        assert(group.accessible_name.includes('percent used'), `reading ${index} describes used percentage`);
+        assert(label.accessible_name.includes('allowance'), `reading ${index} has accessibility description`);
+        assert(label.accessible_name.includes('percent used'), `reading ${index} describes used percentage`);
     });
     Main.overview.hide();
     await Scripting.sleep(300);
@@ -91,7 +88,7 @@ async function runAssertions() {
 
     setState('network');
     await refresh(extension);
-    assert(extension._labels[0].label.text.startsWith('18%*'), 'failed Claude retains stale previous value');
+    assert(extension._labels[0].text.startsWith('18%*'), 'failed Claude retains stale previous value');
     assert(extension._statusItems.claude.label.text.includes('Fixture connection unavailable'), 'failure detail visible');
 
     setState('rate_limited');
@@ -104,7 +101,7 @@ async function runAssertions() {
     setState('success');
     extension._states.claude.retryNotBefore = 0;
     await refresh(extension);
-    assert(!extension._labels[0].label.text.includes('*'), 'successful retry clears stale mark');
+    assert(!extension._labels[0].text.includes('*'), 'successful retry clears stale mark');
 
     const helper = Gio.File.new_for_path(`${extension.path}/bin/ai-meter`);
     const hiddenHelper = Gio.File.new_for_path(`${extension.path}/bin/ai-meter.hidden`);
@@ -136,7 +133,7 @@ async function runAssertions() {
     await Scripting.sleep(300);
     await screenshot('menu');
     GLib.file_set_contents(`${TEST_DIR}/result.json`, JSON.stringify({passed: true, checks: [
-        'panel placement, labels, SVG icons and accessibility', 'stale recovery',
+        'panel placement, labels, separators and accessibility', 'stale recovery',
         'Retry-After', 'missing helper', 'disable cleans timers and processes', 're-enable',
     ]}, null, 2));
 }

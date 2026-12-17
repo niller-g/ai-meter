@@ -6,7 +6,7 @@ Ubuntu 26.04 / GNOME Shell 50 top-bar extension. Shows percentage used and time 
 2. Claude weekly allowance
 3. Claude Fable weekly allowance
 
-Usage refreshes every 10 minutes and at resets. Countdowns update every 30 seconds. Click for manual refresh and connection details. `*` marks stale data; `—` means unavailable.
+Each group shows percentage used with the time until reset in parentheses, e.g. `18% (2h15m)`, separated by `|`. Usage refreshes every 10 minutes and at resets. Countdowns update every 30 seconds. Click for group names (`5h | weekly | fable`), manual refresh and connection details. `*` marks stale data; `—` means unavailable.
 
 ## Install
 
@@ -76,4 +76,4 @@ git push origin v0.2.0
 
 ## License
 
-[MIT](LICENSE). See [third-party attribution](THIRD_PARTY.md) for bundled assets.
+[MIT](LICENSE). See [third-party references](THIRD_PARTY.md).

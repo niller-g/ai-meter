@@ -102,13 +102,13 @@ export class ProviderState {
     reading(key, now) {
         const window = this.windows[key];
         if (!window)
-            return {text: '— · —', stale: false, used: null, countdown: '—'};
+            return {text: '— (—)', stale: false, used: null, countdown: '—'};
         const stale = this.error !== null || now - this.fetchedAt >= STALE_SECONDS ||
             window.resets_at !== null && window.resets_at <= now;
         const countdown = formatCountdown(window.resets_at, now);
         const used = 100 - window.remaining_percent;
         return {
-            text: `${used}%${stale ? '*' : ''} · ${countdown}`,
+            text: `${used}%${stale ? '*' : ''} (${countdown})`,
             stale,
             used,
             countdown,
