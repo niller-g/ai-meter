@@ -11,7 +11,7 @@ mkdir -p "$test_dir/package/bin" "$test_dir/runtime" "$test_dir/config" "$test_d
 chmod 700 "$test_dir/runtime"
 cp -a "$project_dir/extension/." "$test_dir/package/"
 install -m 755 "$project_dir/tests/fixtures/gnome-collector.py" "$test_dir/package/bin/ai-meter"
-printf '{"claude":"success","codex":"success"}\n' > "$test_dir/state.json"
+printf '{"claude":"success"}\n' > "$test_dir/state.json"
 printf '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#202124"/></svg>\n' > "$test_dir/background.svg"
 (cd -- "$test_dir/package" && zip -qr "$test_dir/ai-meter@local.shell-extension.zip" .)
 printf 'GNOME test artifacts: %s\n' "$test_dir"

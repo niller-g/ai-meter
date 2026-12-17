@@ -23,12 +23,10 @@ if mode in ("network", "rate_limited"):
         "message": "Fixture connection unavailable." if mode == "network" else "Fixture rate limit.",
         "retry_after": 180 if mode == "rate_limited" else None,
     }
-elif provider == "claude":
+else:
     windows = {
         "five_hour": {"remaining_percent": 82, "resets_at": now + 8100},
         "weekly": {"remaining_percent": 64, "resets_at": now + 273600},
     }
-else:
-    windows = {"weekly": {"remaining_percent": 71, "resets_at": now + 435600}}
 
 print(json.dumps({"provider": provider, "fetched_at": now, "windows": windows, "error": error}))

@@ -10,12 +10,11 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {ProviderState, timerDelay} from './model.js';
 
-const PROVIDERS = ['claude', 'codex'];
-const PROVIDER_NAMES = {claude: 'Claude', codex: 'OpenAI (Codex / ChatGPT Work)'};
+const PROVIDERS = ['claude'];
+const PROVIDER_NAMES = {claude: 'Claude'};
 const READINGS = [
     {provider: 'claude', window: 'five_hour', icon: 'claude', name: 'Claude five-hour allowance'},
     {provider: 'claude', window: 'weekly', icon: 'claude', name: 'Claude weekly allowance'},
-    {provider: 'codex', window: 'weekly', icon: 'openai', name: 'OpenAI weekly allowance'},
 ];
 
 function nowSeconds() {

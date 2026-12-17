@@ -4,13 +4,12 @@ Ubuntu 26.04 / GNOME Shell 50 top-bar extension. Shows percentage used and time 
 
 1. Claude five-hour allowance
 2. Claude weekly allowance
-3. Codex / ChatGPT Work weekly allowance
 
 Usage refreshes every 10 minutes and at resets. Countdowns update every 30 seconds. Click for manual refresh and connection details. `*` marks stale data; `—` means unavailable.
 
 ## Install
 
-Requires Ubuntu 26.04 / GNOME Shell 50, GJS, `gnome-extensions`, and subscription logins in Claude Code and Codex. API keys are not supported.
+Requires Ubuntu 26.04 / GNOME Shell 50, GJS, `gnome-extensions`, and a subscription login in Claude Code. API keys are not supported.
 
 Download `ai-meter@local.shell-extension.zip` from the [latest release](https://github.com/niller-g/ai-meter/releases/latest). The prebuilt package supports x86_64 and includes the helper; Rust/Cargo is not required.
 
@@ -45,12 +44,9 @@ gnome-extensions uninstall ai-meter@local
 
 ## Authentication
 
-| Provider | Credential file | Directory override |
-| --- | --- | --- |
-| Claude | `~/.claude/.credentials.json` | `CLAUDE_CONFIG_DIR` |
-| Codex | `~/.codex/auth.json` | `CODEX_HOME` |
+AI Meter reads the Claude Code login from `~/.claude/.credentials.json`. Set `CLAUDE_CONFIG_DIR` to use another directory; the override must be available to the GNOME session.
 
-Overrides must be available to the GNOME session. Claude logins renew automatically; renew Codex logins through its CLI. The endpoints are undocumented and may change.
+Logins renew automatically. The endpoint is undocumented and may change.
 
 ## Development
 
@@ -64,7 +60,7 @@ node --test tests/*.test.js
 
 The GNOME test requires `gnome-shell-test-tool`, `dbus-run-session`, and Python 3. Results are saved under `target/gnome-smoke.*`.
 
-Read usage JSON: `cargo run -- snapshot <claude|codex>`.
+Read usage JSON: `cargo run -- snapshot claude`.
 
 Build the extension archive: `./scripts/package.sh`. Output: `target/package/ai-meter@local.shell-extension.zip`.
 

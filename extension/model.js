@@ -11,7 +11,6 @@ export function timerDelay(seconds) {
 
 const WINDOWS = {
     claude: ['five_hour', 'weekly'],
-    codex: ['weekly'],
 };
 
 export function formatCountdown(resetsAt, now) {

@@ -32,21 +32,21 @@ pub(super) fn collect(
     timeout: Duration,
 ) -> Result<Windows, UsageError> {
     let deadline = Deadline(Instant::now() + timeout);
-    let mut value = read_credential_file(Provider::Claude, path)?;
+    let mut value = read_credential_file(path)?;
     let expired = value["claudeAiOauth"]["expiresAt"]
         .as_u64()
         .is_some_and(|expires| expires <= now_seconds().saturating_mul(1000));
     if expired {
         value = renew(path, &value, token_endpoint, &deadline)?;
     }
-    let credentials = parse_credentials(Provider::Claude, &value, now_seconds())?;
-    let result = fetch(Provider::Claude, &credentials, usage_endpoint, &deadline.agent()?);
+    let credentials = parse_credentials(&value, now_seconds())?;
+    let result = fetch(&credentials, usage_endpoint, &deadline.agent()?);
     match result {
         Err(error) if error.code == "auth_required" && !expired => {
             // The server may reject a token before its local expiry. Retry once.
             value = renew(path, &value, token_endpoint, &deadline)?;
-            let credentials = parse_credentials(Provider::Claude, &value, now_seconds())?;
-            fetch(Provider::Claude, &credentials, usage_endpoint, &deadline.agent()?)
+            let credentials = parse_credentials(&value, now_seconds())?;
+            fetch(&credentials, usage_endpoint, &deadline.agent()?)
         }
         result => result,
     }
@@ -83,13 +83,12 @@ fn renew(
     // Obtain storage access before consuming a rotating refresh token. The POST
     // is capped below this lock's 15s stale threshold, with time left for saving.
     let storage_lock = Lock::acquire(directory.join(".storage-write.lock"), 15, deadline)?;
-    let current = read_credential_file(Provider::Claude, path)?;
+    let current = read_credential_file(path)?;
     if auth_changed(previous, &current) {
         return Ok(current);
     }
     let oauth = &current["claudeAiOauth"];
-    let refresh_token =
-        nonempty(&oauth["refreshToken"]).ok_or_else(|| UsageError::auth(Provider::Claude))?;
+    let refresh_token = nonempty(&oauth["refreshToken"]).ok_or_else(UsageError::auth)?;
     let mut body = serde_json::json!({
         "grant_type": "refresh_token",
         "refresh_token": refresh_token,
@@ -116,7 +115,7 @@ fn renew(
     let status = response.status().as_u16();
     if !(200..300).contains(&status) {
         let mut error = match status {
-            400 | 401 | 403 => UsageError::auth(Provider::Claude),
+            400 | 401 | 403 => UsageError::auth(),
             429 => {
                 UsageError::new("rate_limited", "Claude login renewal is temporarily rate limited.")
             }
@@ -151,7 +150,7 @@ fn renew(
 
     // The storage lock also protects unrelated CLI credential updates. Never
     // restore an old account or overwrite a newer login after the HTTP request.
-    let mut latest = read_credential_file(Provider::Claude, path)?;
+    let mut latest = read_credential_file(path)?;
     if auth_changed(&current, &latest) {
         return Ok(latest);
     }

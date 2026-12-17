@@ -31,22 +31,13 @@ test('readings show used quota, no provider name or total window duration', () =
 });
 
 test('failures retain last known data and mark it stale', () => {
-    const state = new ProviderState('codex');
-    state.applySnapshot(snapshot('codex', {weekly: {remaining_percent: 71, resets_at: NOW + 3600}}), NOW);
-    state.applySnapshot(snapshot('codex', {}, {code: 'auth_required', message: 'Sign in required.', retry_after: null}), NOW + 60);
+    const state = new ProviderState('claude');
+    state.applySnapshot(snapshot('claude', {weekly: {remaining_percent: 71, resets_at: NOW + 3600}}), NOW);
+    state.applySnapshot(snapshot('claude', {}, {code: 'auth_required', message: 'Sign in required.', retry_after: null}), NOW + 60);
     assert.equal(state.reading('weekly', NOW + 60).text, '29%* · 59m');
     assert.equal(state.fetchedAt, NOW);
     assert.equal(state.error.code, 'auth_required');
     assert.equal(state.nextPollAt, NOW + 660);
-});
-
-test('a failed provider does not change the other provider', () => {
-    const claude = new ProviderState('claude');
-    const codex = new ProviderState('codex');
-    codex.applySnapshot(snapshot('codex', {weekly: {remaining_percent: 50, resets_at: null}}), NOW);
-    claude.fail({code: 'network', message: 'Offline', retry_after: null}, NOW);
-    assert.equal(codex.reading('weekly', NOW).text, '50% · —');
-    assert.equal(claude.reading('weekly', NOW).text, '— · —');
 });
 
 test('Retry-After prevents manual refresh and delays the next poll', () => {
@@ -89,26 +80,26 @@ test('reset schedules a poll and expires the reading without assuming zero usage
 });
 
 test('unavailable windows clear previous values on a successful response', () => {
-    const state = new ProviderState('codex');
-    state.applySnapshot(snapshot('codex', {weekly: {remaining_percent: 71, resets_at: null}}), NOW);
-    state.applySnapshot(snapshot('codex', {weekly: null}), NOW + 10);
+    const state = new ProviderState('claude');
+    state.applySnapshot(snapshot('claude', {weekly: {remaining_percent: 71, resets_at: null}}), NOW);
+    state.applySnapshot(snapshot('claude', {weekly: null}), NOW + 10);
     assert.equal(state.reading('weekly', NOW + 10).text, '— · —');
     assert.equal(state.reading('weekly', NOW + 10).used, null);
 });
 
 test('malformed snapshots cannot overwrite previously good data', () => {
-    const state = new ProviderState('codex');
-    state.applySnapshot(snapshot('codex', {weekly: {remaining_percent: 71, resets_at: null}}), NOW);
-    for (const invalid of [snapshot('claude', {}), snapshot('codex', {weekly: {remaining_percent: 101, resets_at: null}}),
-        snapshot('codex', {weekly: {remaining_percent: 10, resets_at: 'tomorrow'}}),
-        snapshot('codex', {}, {code: 'network', message: 'Error', retry_after: -1})])
+    const state = new ProviderState('claude');
+    state.applySnapshot(snapshot('claude', {weekly: {remaining_percent: 71, resets_at: null}}), NOW);
+    for (const invalid of [snapshot('other', {}), snapshot('claude', {weekly: {remaining_percent: 101, resets_at: null}}),
+        snapshot('claude', {weekly: {remaining_percent: 10, resets_at: 'tomorrow'}}),
+        snapshot('claude', {}, {code: 'network', message: 'Error', retry_after: -1})])
         assert.throws(() => state.applySnapshot(invalid, NOW));
     assert.equal(state.reading('weekly', NOW).text, '29% · —');
 });
 
 test('readings become stale when refreshes stop', () => {
-    const state = new ProviderState('codex');
-    state.applySnapshot(snapshot('codex', {weekly: {remaining_percent: 71, resets_at: null}}), NOW);
+    const state = new ProviderState('claude');
+    state.applySnapshot(snapshot('claude', {weekly: {remaining_percent: 71, resets_at: null}}), NOW);
     assert.equal(state.reading('weekly', NOW + 600).stale, false);
     assert.equal(state.reading('weekly', NOW + 1199).stale, false);
     assert.equal(state.reading('weekly', NOW + 1200).stale, true);

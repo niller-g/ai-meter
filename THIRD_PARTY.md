@@ -1,15 +1,12 @@
 # Third-party assets and references
 
-## Provider logos
+## Claude logo
 
-The bundled Claude and OpenAI logo geometry comes from the maintained [Lobe Icons](https://github.com/lobehub/lobe-icons) collection, revision `8064bdc847be0a94c956c00440eb67586af2871f`:
-
-- [Claude source SVG](https://github.com/lobehub/lobe-icons/blob/8064bdc847be0a94c956c00440eb67586af2871f/packages/static-svg/icons/claude.svg) → `extension/icons/claude-symbolic.svg`
-- [OpenAI source SVG](https://github.com/lobehub/lobe-icons/blob/8064bdc847be0a94c956c00440eb67586af2871f/packages/static-svg/icons/openai.svg) → `extension/icons/openai-symbolic.svg`
+The bundled Claude logo geometry comes from the maintained [Lobe Icons](https://github.com/lobehub/lobe-icons) collection, revision `8064bdc847be0a94c956c00440eb67586af2871f`: [Claude source SVG](https://github.com/lobehub/lobe-icons/blob/8064bdc847be0a94c956c00440eb67586af2871f/packages/static-svg/icons/claude.svg) → `extension/icons/claude-symbolic.svg`.
 
 The path geometry is unchanged. SVG dimensions are normalized to 24 pixels and the fill is black so GNOME's symbolic icon loader can apply the panel foreground color. Web-only layout styles are removed.
 
-Claude and its logo belong to Anthropic, PBC. OpenAI and its logo belong to OpenAI. They identify the corresponding service readings; AI Meter is an independent project and is not endorsed by either provider. The icon collection's software license does not grant trademark rights. See [Anthropic trademark guidelines](https://www.anthropic.com/legal/trademark-guidelines) and [OpenAI brand guidelines](https://openai.com/brand/).
+Claude and its logo belong to Anthropic, PBC. They identify the Claude readings; AI Meter is an independent project and is not endorsed by Anthropic. The icon collection's software license does not grant trademark rights. See [Anthropic trademark guidelines](https://www.anthropic.com/legal/trademark-guidelines).
 
 ### Lobe Icons license
 
@@ -37,4 +34,4 @@ SOFTWARE.
 
 ## Usage endpoint reference
 
-[CodeZeno/Claude-Code-Usage-Monitor](https://github.com/CodeZeno/Claude-Code-Usage-Monitor), an MIT-licensed project, was used as a reference for provider endpoints, request headers, and response fields. AI Meter implements its own collector and GNOME interface.
+[CodeZeno/Claude-Code-Usage-Monitor](https://github.com/CodeZeno/Claude-Code-Usage-Monitor), an MIT-licensed project, was used as a reference for the usage endpoint, request headers, and response fields. AI Meter implements its own collector and GNOME interface.

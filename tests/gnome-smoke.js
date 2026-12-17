@@ -37,8 +37,8 @@ async function until(predicate, message, timeout = 10000) {
     }
 }
 
-function setState(claude, codex = 'success') {
-    GLib.file_set_contents(`${TEST_DIR}/state.json`, JSON.stringify({claude, codex}));
+function setState(claude) {
+    GLib.file_set_contents(`${TEST_DIR}/state.json`, JSON.stringify({claude}));
 }
 
 function attempts() {
@@ -64,18 +64,17 @@ export function run() {
 }
 
 async function runAssertions() {
-    await until(() => Main.extensionManager.lookup(UUID)?.stateObj?._labels?.length === 3,
-        'extension enabled with three readings');
+    await until(() => Main.extensionManager.lookup(UUID)?.stateObj?._labels?.length === 2,
+        'extension enabled with two readings');
     const extension = Main.extensionManager.lookup(UUID).stateObj;
-    await until(() => extension._states.claude.fetchedAt !== null && extension._states.codex.fetchedAt !== null,
-        'both fixture providers load');
+    await until(() => extension._states.claude.fetchedAt !== null, 'fixture provider loads');
     assert(Main.panel.statusArea[UUID] === extension._indicator, 'indicator registered in panel');
     const leftChildren = Main.panel._leftBox.get_children();
     assert(leftChildren.indexOf(extension._indicator.container) === 1, 'indicator is after Activities');
-    const expected = ['18%', '36%', '29%'];
+    const expected = ['18%', '36%'];
     extension._labels.forEach(({group, label}, index) => {
         assert(label.text.startsWith(expected[index]), `reading ${index} percentage and order`);
-        assert(!/claude|openai|weekly/i.test(label.text), `reading ${index} contains no provider/period label`);
+        assert(!/claude|weekly/i.test(label.text), `reading ${index} contains no provider/period label`);
         if (index === 1) {
             assert(group.get_children().length === 1 && group.get_children()[0] === label,
                 'Claude weekly reading shares the first Claude logo');
@@ -93,7 +92,6 @@ async function runAssertions() {
     setState('network');
     await refresh(extension);
     assert(extension._labels[0].label.text.startsWith('18%*'), 'failed Claude retains stale previous value');
-    assert(!extension._labels[2].label.text.includes('*'), 'OpenAI stays fresh when Claude fails');
     assert(extension._statusItems.claude.label.text.includes('Fixture connection unavailable'), 'failure detail visible');
 
     setState('rate_limited');
@@ -116,9 +114,9 @@ async function runAssertions() {
     hiddenHelper.move(helper, Gio.FileCopyFlags.NONE, null, null);
     await refresh(extension);
 
-    setState('hang', 'hang');
+    setState('hang');
     extension._refreshItem.emit('activate', null);
-    await until(() => attempts().filter(item => item.mode === 'hang').length === 2, 'hanging collectors start');
+    await until(() => attempts().filter(item => item.mode === 'hang').length === 1, 'hanging collector starts');
     const pids = attempts().filter(item => item.mode === 'hang').map(item => item.pid);
     const sources = [...extension._sources];
     Main.extensionManager.disableExtension(UUID);
@@ -133,12 +131,12 @@ async function runAssertions() {
     Main.extensionManager.enableExtension(UUID);
     await until(() => extension._states.claude?.fetchedAt !== null && extension._states.claude?.fetchedAt !== undefined,
         'extension re-enabled and reads fresh data');
-    assert(extension._labels.length === 3, 're-enable restores exactly three readings');
+    assert(extension._labels.length === 2, 're-enable restores exactly two readings');
     extension._indicator.menu.open();
     await Scripting.sleep(300);
     await screenshot('menu');
     GLib.file_set_contents(`${TEST_DIR}/result.json`, JSON.stringify({passed: true, checks: [
-        'panel placement, labels, SVG icons and accessibility', 'independent refresh and stale recovery',
+        'panel placement, labels, SVG icons and accessibility', 'stale recovery',
         'Retry-After', 'missing helper', 'disable cleans timers and processes', 're-enable',
     ]}, null, 2));
 }
