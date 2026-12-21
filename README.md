@@ -67,11 +67,11 @@ Build the extension archive: `./scripts/package.sh`. Output: `target/package/ai-
 
 ### Releasing
 
-Push a version tag matching `Cargo.toml` (for example, `v0.2.0`). CI runs the checks, builds the x86_64 package, and publishes it as a GitHub release.
+Push a version tag matching `Cargo.toml` (for example, `v0.3.0`). CI runs the checks, builds the x86_64 package, and publishes it as a GitHub release.
 
 ```sh
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 ## License
